@@ -44,6 +44,9 @@
   #amigo p { margin:0 0 14px; color:var(--cream); }
   #amigo p.nota { margin:12px 0 0; color:var(--muted); font-size:14px; }
   #copiar:focus-visible, a.tienda:focus-visible { outline:3px solid #9fb4ff; outline-offset:3px; }
+  #navegadorInterno { display:none; border:1.5px solid rgba(245,240,230,.6); border-radius:16px; padding:16px; margin:0 0 22px; background:rgba(245,240,230,.08); }
+  #navegadorInterno p { margin:0 0 12px; color:var(--cream); font-size:15px; }
+  #navegadorInterno button { font:inherit; font-size:15px; font-weight:600; padding:12px 18px; border-radius:12px; border:0; background:var(--cream); color:var(--navy); cursor:pointer; width:100%; }
 </style>
 </head>
 <body>
@@ -51,6 +54,10 @@
   <img class="icono" src="icono.png" alt="Ícono de El Códice">
   <h1>El Códice: Derecho Colombiano</h1>
   <p>Trivia de derecho colombiano para estudiantes, abogados y concursos públicos. Cada pregunta cita el artículo y la norma oficial.</p>
+  <div id="navegadorInterno" role="region" aria-label="Abrir en el navegador">
+    <p>⚠️ Estás viendo esto dentro de Instagram/Facebook. Para que la descarga funcione bien, abre este enlace en tu navegador (Safari o Chrome).</p>
+    <button id="abrirNavegador" type="button">Abrir en el navegador</button>
+  </div>
   <div id="invita" role="region" aria-label="Código de invitación">
     <p>Te invitaron a El Códice. Al abrir la app, escribe este código y recibes días de El Códice Pro gratis:</p>
     <strong id="codigo"></strong>
@@ -83,6 +90,11 @@
     var ios = /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1);
     var android = /Android/i.test(ua);
     var bot = /facebookexternalhit|Facebot|bot|crawler|spider|preview/i.test(ua);
+    // Navegador interno de Instagram/Facebook/Messenger: su WebView aislado suele impedir que
+    // Apple capture el referrer web (por eso llegan muchos "abre" pero casi ninguna instalación
+    // real queda atribuida). En vez de redirigir en silencio, le pedimos a la persona que lo abra
+    // en Safari/Chrome, donde el enlace sí se puede medir y además abre la tienda sin fricción.
+    var navegadorInApp = /Instagram|FBAN|FBAV|FB_IAB|Messenger|TikTok|musical_ly|Snapchat/i.test(ua);
     var a = document.getElementById('ios'), b = document.getElementById('android');
     var dm = /[?&]duelo=([A-Za-z0-9]{6})/.exec(location.search), duelo = dm ? dm[1].toUpperCase() : '';
     var m = /[?&]ref=([A-Za-z0-9]{4,8})/.exec(location.search), ref = m ? m[1].toUpperCase() : '';
@@ -136,8 +148,22 @@
     else if (android) { a.className += ' sec'; b.parentNode.insertBefore(b, a); }
     else { b.className += ' sec'; return; }
     if (bot || ref || duelo || amigo || grupo) return;
+    if (navegadorInApp) {
+      // No auto-redirigimos: la mayoría de estos WebViews sí abren la tienda, pero Apple/Meta
+      // pierden la señal de atribución en el camino. Mostramos el aviso y dejamos los botones
+      // de descarga visibles y funcionales (siguen contando "toca_appstore"/"toca_googleplay").
+      contar('abre_navegador_interno');
+      document.getElementById('navegadorInterno').style.display = 'block';
+      document.getElementById('abrirNavegador').addEventListener('click', function () {
+        contar('toca_abrir_navegador');
+        // window.open con destino propio: en iOS/Android suele ofrecer "Abrir en Safari/Chrome";
+        // si el sistema lo bloquea, la persona ya ve las instrucciones del aviso de arriba.
+        window.open(location.href, '_blank');
+      });
+      return;
+    }
     document.getElementById('aviso').textContent = 'Abriendo la tienda…';
-    setTimeout(function () { contar(ios ? 'va_appstore' : 'va_googleplay'); location.href = ios ? a.href : b.href; }, 400);
+    setTimeout(function () { contar(ios ? 'va_appstore' : 'va_googleplay'); location.replace(ios ? a.href : b.href); }, 150);
   })();
 </script>
 </body>
