@@ -152,18 +152,11 @@
     else { b.className += ' sec'; return; }
     if (bot || ref || duelo || amigo || grupo) return;
     if (navegadorInApp) {
-      // No auto-redirigimos: la mayoría de estos WebViews sí abren la tienda, pero Apple/Meta
-      // pierden la señal de atribución en el camino. Mostramos el aviso y dejamos los botones
-      // de descarga visibles y funcionales (siguen contando "toca_appstore"/"toca_googleplay").
+      // Seguimos redirigiendo automático y sin fricción (igual que en cualquier otro navegador):
+      // frenar la redirección para pedirle a la persona que la abra en Safari generaba desconfianza
+      // y bajaba las descargas. Solo dejamos registrado el evento para seguir midiendo cuánta gente
+      // llega desde el navegador interno de Instagram/Facebook, aunque Apple no pueda atribuirlo bien.
       contar('abre_navegador_interno');
-      document.getElementById('navegadorInterno').style.display = 'block';
-      document.getElementById('abrirNavegador').addEventListener('click', function () {
-        contar('toca_abrir_navegador');
-        // window.open con destino propio: en iOS/Android suele ofrecer "Abrir en Safari/Chrome";
-        // si el sistema lo bloquea, la persona ya ve las instrucciones del aviso de arriba.
-        window.open(location.href, '_blank');
-      });
-      return;
     }
     document.getElementById('aviso').textContent = 'Abriendo la tienda…';
     setTimeout(function () { contar(ios ? 'va_appstore' : 'va_googleplay'); location.replace(ios ? a.href : b.href); }, 150);
